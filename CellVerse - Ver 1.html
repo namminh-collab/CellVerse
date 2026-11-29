@@ -1,0 +1,596 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Bản đồ tế bào</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
+<style>
+/* Bố cục: sân khấu tế bào bên trái, bảng thông tin bấm-để-xem bên phải, bảng so sánh phía dưới.
+   Đây là bản mẫu: sau này thay các nhóm SVG bằng hình tự vẽ, giữ nguyên thuộc tính data-org. */
+:root{
+  --bg:#F2F6F5; --surface:#FFFFFF; --ink:#12302E; --muted:#4C6664; --line:#D3E0DE;
+  --accent:#0B7A6F; --accent-ink:#FFFFFF; --accent-soft:#D9F0EC; --good:#1E7D45; --bad:#B3261E;
+  --stage:#E6F0EE; --halo:#E6F0EE;
+  --cyto:#CFE8E2; --cyto-plant:#D9EDCB; --membrane:#2B8C80; --wall:#7FA05A; --vac:#BFE0F2; --vac-line:#5E9CC0;
+  --nuc:#E7C7E0; --nuc-line:#9B5A92; --mito:#F4B183; --mito-line:#C0602B;
+  --chloro:#69B54A; --chloro-line:#2F7A2B; --golgi:#F2D16B; --golgi-line:#B88A10;
+  --er-line:#4A7FB3; --ribo:#6B3F8E; --lyso:#E88E8E; --lyso-line:#B03A3A; --skel:#5F807C;
+  --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C1A19; --surface:#132625; --ink:#E4F1EF; --muted:#9BB5B1; --line:#274543;
+    --accent:#4FD1C0; --accent-ink:#06201D; --accent-soft:#15403B; --good:#6FD39A; --bad:#FF8F86;
+    --stage:#102321; --halo:#102321;
+    --cyto:#1D4A45; --cyto-plant:#27472A; --membrane:#4FD1C0; --wall:#8DB36B; --vac:#1F4E66; --vac-line:#7FB8D6;
+    --nuc:#5A3C58; --nuc-line:#D79BCB; --mito:#7A4A2C; --mito-line:#F0A06A;
+    --chloro:#3C7A2E; --chloro-line:#8EDC6C; --golgi:#7A6420; --golgi-line:#F2D16B;
+    --er-line:#7FB3E8; --ribo:#D9B3F0; --lyso:#7A3030; --lyso-line:#F29A9A; --skel:#86A8A4;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0C1A19; --surface:#132625; --ink:#E4F1EF; --muted:#9BB5B1; --line:#274543;
+  --accent:#4FD1C0; --accent-ink:#06201D; --accent-soft:#15403B; --good:#6FD39A; --bad:#FF8F86;
+  --stage:#102321; --halo:#102321;
+  --cyto:#1D4A45; --cyto-plant:#27472A; --membrane:#4FD1C0; --wall:#8DB36B; --vac:#1F4E66; --vac-line:#7FB8D6;
+  --nuc:#5A3C58; --nuc-line:#D79BCB; --mito:#7A4A2C; --mito-line:#F0A06A;
+  --chloro:#3C7A2E; --chloro-line:#8EDC6C; --golgi:#7A6420; --golgi-line:#F2D16B;
+  --er-line:#7FB3E8; --ribo:#D9B3F0; --lyso:#7A3030; --lyso-line:#F29A9A; --skel:#86A8A4;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;margin:0;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px}
+h1{font-size:clamp(1.5rem,3.4vw,2.1rem);line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.sub{margin:4px 0 0;color:var(--muted);max-width:60ch}
+.chip{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.app{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;padding:8px 14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:10px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+button:focus-visible,.org:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.check{display:inline-flex;gap:8px;align-items:center;font-weight:600;cursor:pointer;user-select:none}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.stage{background:var(--stage);border:1px solid var(--line);border-radius:16px;padding:8px;position:relative}
+.stage svg{display:block;width:100%;height:auto}
+.banner{min-height:44px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.banner strong{color:var(--accent)}
+.banner .grow{flex:1;min-width:140px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;position:sticky;top:12px}
+@media (max-width:900px){.panel{position:static}}
+.panel h2{margin:0 0 6px;font-size:1.3rem;line-height:1.2}
+.panel h3{margin:16px 0 6px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.panel ul{margin:0;padding-left:1.1em}
+.panel li{margin:3px 0}
+.empty{color:var(--muted)}
+.empty .big{font-size:1.1rem;font-weight:600;color:var(--ink);margin:0 0 6px}
+.opts{display:grid;gap:8px;margin-top:8px}
+.opt{text-align:left;font:inherit;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 16%,transparent)}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.opt:disabled{cursor:default}
+.fb{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--accent-soft)}
+.skip{margin-top:8px;background:none;border:0;color:var(--muted);font:inherit;text-decoration:underline;cursor:pointer;padding:4px 0}
+.ruler{position:relative;height:54px;margin:8px 6px 0}
+.ruler .axis{position:absolute;left:0;right:0;top:26px;height:2px;background:var(--line)}
+.ruler .tick{position:absolute;top:22px;width:1px;height:10px;background:var(--muted)}
+.ruler .tl{position:absolute;top:36px;font-size:11px;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+.ruler .band{position:absolute;top:21px;height:12px;border-radius:6px;background:var(--accent-soft);border:1px solid var(--accent);opacity:.9}
+.ruler .bl{position:absolute;top:2px;font-size:11px;color:var(--accent);font-weight:600;white-space:nowrap}
+.ruler .mark{position:absolute;top:14px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--mito-line);border:2px solid var(--surface);box-shadow:0 0 0 2px var(--mito-line)}
+.small{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+.compare{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.compare h2{margin:0 0 10px;font-size:1.15rem}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td:first-child{font-weight:600;white-space:nowrap}
+/* SVG */
+.org{cursor:pointer;transition:filter .15s}
+.org:hover{filter:brightness(1.08) drop-shadow(0 0 3px var(--accent))}
+.org.sel{filter:drop-shadow(0 0 5px var(--accent)) drop-shadow(0 0 2px var(--accent))}
+.org.ok{animation:okp .7s ease}
+.org.no{animation:shake .4s ease}
+@keyframes okp{0%,100%{filter:none}40%{filter:drop-shadow(0 0 10px var(--good)) drop-shadow(0 0 4px var(--good))}}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,0)}75%{transform:translate(4px,0)}}
+.cell{animation:fadein .45s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.off{display:none}
+.breathe{animation:breathe 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.breathe.d2{animation-delay:-1.2s}.breathe.d3{animation-delay:-2.3s}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.drift{animation:drift 7s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.drift.d2{animation-delay:-2.5s}.drift.d3{animation-delay:-4.5s}
+@keyframes drift{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(3px,-3px) rotate(3deg)}}
+.nolabels .labels{display:none}
+.labels text{font:600 13px var(--font);fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.labels line{stroke:var(--muted);stroke-width:1;pointer-events:none}
+.hit{fill:none;stroke:transparent;pointer-events:stroke}
+.hitf{fill:transparent;stroke:none}
+.s-cyto{fill:var(--cyto)}.s-cyto-plant{fill:var(--cyto-plant)}
+.s-mem{fill:none;stroke:var(--membrane);stroke-width:5}
+.s-wall{fill:none;stroke:var(--wall);stroke-width:16}
+.s-nuc{fill:var(--nuc);stroke:var(--nuc-line);stroke-width:3}
+.s-nucline{fill:none;stroke:var(--nuc-line);stroke-width:2;stroke-linecap:round}
+.s-nucleolus{fill:var(--nuc-line)}
+.s-er{fill:none;stroke:var(--er-line);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;opacity:.95}
+.s-ribdots{fill:none;stroke:var(--ribo);stroke-width:10;stroke-linecap:round;stroke-dasharray:0 9}
+.s-ribo{fill:var(--ribo)}
+.s-golgi{fill:none;stroke:var(--golgi-line);stroke-width:8;stroke-linecap:round}
+.s-golgif{fill:var(--golgi);stroke:var(--golgi-line);stroke-width:2}
+.s-mito-out{fill:var(--mito);stroke:var(--mito-line);stroke-width:3}
+.s-mito-in{fill:none;stroke:var(--mito-line);stroke-width:1.5;opacity:.7}
+.s-crist{fill:none;stroke:var(--mito-line);stroke-width:2.2;stroke-linejoin:round}
+.s-chl{fill:var(--chloro);stroke:var(--chloro-line);stroke-width:3}
+.s-grana{fill:var(--chloro-line);opacity:.85}
+.s-stroma{fill:none;stroke:var(--chloro-line);stroke-width:1.5;opacity:.7}
+.s-lyso{fill:var(--lyso);stroke:var(--lyso-line);stroke-width:3}
+.s-lysodot{fill:var(--lyso-line)}
+.s-vac{fill:var(--vac);stroke:var(--vac-line);stroke-width:3;stroke-dasharray:7 4}
+.s-skel{fill:none;stroke:var(--skel);stroke-width:2;stroke-dasharray:2 6;stroke-linecap:round}
+.ves{fill:var(--golgi-line)}
+@media (prefers-reduced-motion:reduce){.breathe,.drift,.cell,.org.ok,.org.no{animation:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <span class="chip">Bản mẫu · Sinh học 10</span>
+      <h1>Bản đồ tế bào</h1>
+      <p class="sub">Bấm vào một bào quan để xem cấu tạo. Hãy đoán chức năng từ hình dạng trước, rồi mới xem đáp án.</p>
+    </div>
+  </header>
+
+  <div class="app">
+    <section aria-label="Tế bào">
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Chọn loại tế bào">
+          <button id="btn-animal" type="button" aria-pressed="true">Tế bào động vật</button>
+          <button id="btn-plant" type="button" aria-pressed="false">Tế bào thực vật</button>
+        </div>
+        <label class="check"><input type="checkbox" id="chk-labels" checked> Hiện nhãn</label>
+        <button class="btn" id="btn-quiz" type="button" aria-pressed="false">Thử thách</button>
+      </div>
+
+      <div class="stage" id="stage">
+        <svg id="svg" viewBox="0 0 800 560" role="group" aria-label="Sơ đồ tế bào, bấm vào bào quan để xem thông tin">
+          <defs>
+            <g id="mitoG">
+              <ellipse rx="48" ry="23" class="s-mito-out"/>
+              <ellipse rx="41" ry="16" class="s-mito-in"/>
+              <polyline class="s-crist" points="-31,-12 -23,9 -15,-14 -7,10 1,-15 9,10 17,-13 25,9 33,-8"/>
+            </g>
+            <g id="chlG">
+              <ellipse rx="46" ry="25" class="s-chl"/>
+              <path class="s-stroma" d="M-30 0 H30"/>
+              <g class="s-grana">
+                <rect x="-32" y="-12" width="14" height="4" rx="2"/><rect x="-32" y="-6" width="14" height="4" rx="2"/><rect x="-32" y="0" width="14" height="4" rx="2"/><rect x="-32" y="6" width="14" height="4" rx="2"/>
+                <rect x="-7" y="-12" width="14" height="4" rx="2"/><rect x="-7" y="-6" width="14" height="4" rx="2"/><rect x="-7" y="0" width="14" height="4" rx="2"/><rect x="-7" y="6" width="14" height="4" rx="2"/>
+                <rect x="18" y="-12" width="14" height="4" rx="2"/><rect x="18" y="-6" width="14" height="4" rx="2"/><rect x="18" y="0" width="14" height="4" rx="2"/><rect x="18" y="6" width="14" height="4" rx="2"/>
+              </g>
+            </g>
+            <g id="golgiG">
+              <path class="s-golgi" d="M-42 -20 Q0 -36 42 -20"/>
+              <path class="s-golgi" d="M-46 -7 Q0 -23 46 -7"/>
+              <path class="s-golgi" d="M-46 6 Q0 -10 46 6"/>
+              <path class="s-golgi" d="M-42 19 Q0 3 42 19"/>
+              <circle class="s-golgif" cx="-52" cy="-26" r="5"/><circle class="s-golgif" cx="54" cy="-14" r="5"/><circle class="s-golgif" cx="52" cy="26" r="4"/>
+            </g>
+            <g id="lysoG"><circle r="14" class="s-lyso"/><circle class="s-lysodot" cx="-4" cy="-3" r="2.4"/><circle class="s-lysodot" cx="5" cy="4" r="2.4"/><circle class="s-lysodot" cx="3" cy="-6" r="2"/><circle class="s-lysodot" cx="-5" cy="6" r="2"/></g>
+            <g id="nucG">
+              <circle r="72" class="s-nuc"/>
+              <circle r="62" fill="none" stroke="var(--nuc-line)" stroke-width="1.5" stroke-dasharray="3 9" stroke-linecap="round"/>
+              <path class="s-nucline" d="M-38 -20 q10 -14 22 -2 t24 -4 M-44 10 q14 -10 24 2 t28 -2 M-20 40 q12 -10 22 0 t24 -4 M14 -42 q10 8 22 -2"/>
+              <circle class="s-nucleolus" cx="22" cy="-10" r="17"/>
+            </g>
+          </defs>
+
+          <!-- ================= TẾ BÀO ĐỘNG VẬT ================= -->
+          <g id="cell-animal" class="cell">
+            <path id="a-outline" class="s-cyto" d="M400 45 C560 40 720 120 735 280 C745 430 600 525 400 520 C210 525 70 430 65 280 C60 130 230 50 400 45Z"/>
+
+            <g class="org" data-org="khungxuong" tabindex="0" role="button" aria-label="Khung xương tế bào">
+              <path class="s-skel" d="M110 330 Q200 300 310 360"/><path class="s-skel" d="M690 220 Q640 270 560 285"/>
+              <path class="s-skel" d="M140 175 Q210 125 330 120"/><path class="s-skel" d="M420 500 Q520 470 620 400"/>
+              <path class="s-skel" d="M250 430 Q330 440 390 488"/>
+              <path class="hit" stroke-width="16" d="M110 330 Q200 300 310 360"/><path class="hit" stroke-width="16" d="M690 220 Q640 270 560 285"/>
+              <path class="hit" stroke-width="16" d="M140 175 Q210 125 330 120"/><path class="hit" stroke-width="16" d="M420 500 Q520 470 620 400"/>
+              <path class="hit" stroke-width="16" d="M250 430 Q330 440 390 488"/>
+            </g>
+
+            <g class="org" data-org="ser" tabindex="0" role="button" aria-label="Lưới nội chất trơn">
+              <path class="s-er" d="M470 345 q18 -22 36 0 t36 0 t36 0"/>
+              <path class="s-er" d="M462 372 q18 -22 36 0 t36 0 t36 0 t30 0"/>
+              <path class="s-er" d="M480 398 q18 -22 36 0 t36 0 t36 0"/>
+              <path class="hit" stroke-width="18" d="M462 372 q18 -22 36 0 t36 0 t36 0 t30 0"/>
+              <path class="hit" stroke-width="18" d="M470 345 q18 -22 36 0 t36 0 t36 0"/>
+              <path class="hit" stroke-width="18" d="M480 398 q18 -22 36 0 t36 0 t36 0"/>
+            </g>
+
+            <g class="org" data-org="rer" tabindex="0" role="button" aria-label="Lưới nội chất hạt">
+              <g id="rerA"><path class="s-er" d="M340 190 C314 215 314 255 340 280 C354 298 342 322 324 340"/><path class="s-ribdots" d="M340 190 C314 215 314 255 340 280 C354 298 342 322 324 340"/></g>
+              <g transform="translate(-16 8)"><path class="s-er" d="M340 190 C314 215 314 255 340 280 C354 298 342 322 324 340"/><path class="s-ribdots" d="M340 190 C314 215 314 255 340 280 C354 298 342 322 324 340"/></g>
+              <g transform="translate(-32 16)"><path class="s-er" d="M340 190 C314 215 314 255 340 280 C354 298 342 322 324 340"/><path class="s-ribdots" d="M340 190 C314 215 314 255 340 280 C354 298 342 322 324 340"/></g>
+              <path class="hit" stroke-width="20" d="M308 198 C282 223 282 263 308 288 C322 306 310 330 292 348"/>
+              <path class="hit" stroke-width="20" d="M340 190 C314 215 314 255 340 280 C354 298 342 322 324 340"/>
+            </g>
+
+            <g class="org" data-org="nhan" tabindex="0" role="button" aria-label="Nhân tế bào">
+              <g transform="translate(410 255)"><use href="#nucG"/></g>
+            </g>
+
+            <g class="org" data-org="golgi" tabindex="0" role="button" aria-label="Bộ máy Golgi">
+              <g transform="translate(590 205) rotate(-18)"><use href="#golgiG"/></g>
+            </g>
+
+            <g class="org" data-org="timthe" tabindex="0" role="button" aria-label="Ti thể">
+              <g transform="translate(190 395) rotate(-25)"><use href="#mitoG" class="breathe"/></g>
+              <g transform="translate(615 455) rotate(15)"><use href="#mitoG" class="breathe d2"/></g>
+              <g transform="translate(212 135) rotate(25)"><use href="#mitoG" class="breathe d3"/></g>
+            </g>
+
+            <g class="org" data-org="lysosome" tabindex="0" role="button" aria-label="Lysosome">
+              <g transform="translate(318 462)"><use href="#lysoG" class="drift"/></g>
+              <g transform="translate(660 345)"><use href="#lysoG" class="drift d2"/></g>
+            </g>
+
+            <g class="org" data-org="ribosome" tabindex="0" role="button" aria-label="Ribosome tự do">
+              <g class="s-ribo"><circle cx="230" cy="300" r="4"/><circle cx="252" cy="326" r="4"/><circle cx="178" cy="298" r="4"/><circle cx="690" cy="262" r="4"/><circle cx="702" cy="372" r="4"/><circle cx="430" cy="472" r="4"/><circle cx="470" cy="118" r="4"/><circle cx="352" cy="108" r="4"/><circle cx="560" cy="120" r="4"/><circle cx="150" cy="335" r="4"/><circle cx="525" cy="285" r="4"/><circle cx="290" cy="410" r="4"/></g>
+              <g class="hitf"><circle cx="230" cy="300" r="12"/><circle cx="252" cy="326" r="12"/><circle cx="178" cy="298" r="12"/><circle cx="690" cy="262" r="12"/><circle cx="702" cy="372" r="12"/><circle cx="430" cy="472" r="12"/><circle cx="470" cy="118" r="12"/><circle cx="352" cy="108" r="12"/><circle cx="560" cy="120" r="12"/><circle cx="150" cy="335" r="12"/><circle cx="525" cy="285" r="12"/><circle cx="290" cy="410" r="12"/></g>
+            </g>
+
+            <!-- túi vận chuyển: lưới nội chất -> Golgi -> màng -->
+            <circle class="ves" r="4.5"><animateMotion dur="7s" repeatCount="indefinite" path="M324 342 C380 404 480 352 555 228"/></circle>
+            <circle class="ves" r="4.5"><animateMotion dur="7s" begin="-3.5s" repeatCount="indefinite" path="M324 342 C380 404 480 352 555 228"/></circle>
+            <circle class="ves" r="4"><animateMotion dur="4.5s" repeatCount="indefinite" path="M625 190 L718 150"/></circle>
+
+            <g class="org" data-org="mang" tabindex="0" role="button" aria-label="Màng sinh chất">
+              <path class="s-mem" d="M400 45 C560 40 720 120 735 280 C745 430 600 525 400 520 C210 525 70 430 65 280 C60 130 230 50 400 45Z"/>
+              <path class="hit" stroke-width="20" d="M400 45 C560 40 720 120 735 280 C745 430 600 525 400 520 C210 525 70 430 65 280 C60 130 230 50 400 45Z"/>
+            </g>
+
+            <g class="labels">
+              <text x="410" y="298" text-anchor="middle">Nhân</text>
+              <text x="262" y="178" text-anchor="end">Lưới nội chất hạt</text><line x1="266" y1="180" x2="296" y2="205"/>
+              <text x="430" y="438">Lưới nội chất trơn</text>
+              <text x="600" y="168" text-anchor="middle">Bộ máy Golgi</text>
+              <text x="190" y="440" text-anchor="middle">Ti thể</text>
+              <text x="318" y="494" text-anchor="middle">Lysosome</text>
+              <text x="70" y="548">Màng sinh chất</text><line x1="150" y1="540" x2="110" y2="470"/>
+              <text x="560" y="105" text-anchor="middle">Ribosome</text>
+              <text x="330" y="93" text-anchor="middle">Khung xương</text>
+            </g>
+          </g>
+
+          <!-- ================= TẾ BÀO THỰC VẬT ================= -->
+          <g id="cell-plant" class="cell off">
+            <rect class="s-cyto-plant" x="62" y="52" width="676" height="456" rx="26"/>
+
+            <g class="org" data-org="khungxuong" tabindex="0" role="button" aria-label="Khung xương tế bào">
+              <path class="s-skel" d="M480 92 Q520 72 640 82"/><path class="s-skel" d="M490 300 Q500 380 525 430"/><path class="s-skel" d="M118 120 Q130 200 105 262"/><path class="s-skel" d="M300 455 Q350 440 420 455"/>
+              <path class="hit" stroke-width="16" d="M480 92 Q520 72 640 82"/><path class="hit" stroke-width="16" d="M490 300 Q500 380 525 430"/><path class="hit" stroke-width="16" d="M118 120 Q130 200 105 262"/><path class="hit" stroke-width="16" d="M300 455 Q350 440 420 455"/>
+            </g>
+
+            <g class="org" data-org="khongbao" tabindex="0" role="button" aria-label="Không bào">
+              <rect class="s-vac" x="150" y="125" width="330" height="300" rx="120"/>
+              <path d="M215 220 q20 -22 44 -8 M330 330 q26 -18 48 4 M390 190 q14 -16 34 -4" fill="none" stroke="var(--vac-line)" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+            </g>
+
+            <g class="org" data-org="ser" tabindex="0" role="button" aria-label="Lưới nội chất trơn">
+              <path class="s-er" d="M515 452 q16 -20 32 0 t32 0 t32 0 t32 0"/><path class="s-er" d="M507 478 q16 -20 32 0 t32 0 t32 0 t32 0"/>
+              <path class="hit" stroke-width="18" d="M515 452 q16 -20 32 0 t32 0 t32 0 t32 0"/><path class="hit" stroke-width="18" d="M507 478 q16 -20 32 0 t32 0 t32 0 t32 0"/>
+            </g>
+
+            <g class="org" data-org="rer" tabindex="0" role="button" aria-label="Lưới nội chất hạt">
+              <g><path class="s-er" d="M650 150 C676 175 676 215 650 238 C636 252 646 272 660 285"/><path class="s-ribdots" d="M650 150 C676 175 676 215 650 238 C636 252 646 272 660 285"/></g>
+              <g transform="translate(16 6)"><path class="s-er" d="M650 150 C676 175 676 215 650 238 C636 252 646 272 660 285"/><path class="s-ribdots" d="M650 150 C676 175 676 215 650 238 C636 252 646 272 660 285"/></g>
+              <g transform="translate(32 12)"><path class="s-er" d="M650 150 C676 175 676 215 650 238 C636 252 646 272 660 285"/><path class="s-ribdots" d="M650 150 C676 175 676 215 650 238 C636 252 646 272 660 285"/></g>
+              <path class="hit" stroke-width="22" d="M666 156 C692 181 692 221 666 244 C652 258 662 278 676 291"/>
+              <path class="hit" stroke-width="22" d="M650 150 C676 175 676 215 650 238 C636 252 646 272 660 285"/>
+            </g>
+
+            <g class="org" data-org="nhan" tabindex="0" role="button" aria-label="Nhân tế bào">
+              <g transform="translate(590 195) scale(.78)"><use href="#nucG"/></g>
+            </g>
+
+            <g class="org" data-org="golgi" tabindex="0" role="button" aria-label="Bộ máy Golgi">
+              <g transform="translate(600 345) rotate(-10)"><use href="#golgiG"/></g>
+            </g>
+
+            <g class="org" data-org="timthe" tabindex="0" role="button" aria-label="Ti thể">
+              <g transform="translate(545 300) rotate(20) scale(.85)"><use href="#mitoG" class="breathe"/></g>
+              <g transform="translate(690 405) rotate(-20) scale(.85)"><use href="#mitoG" class="breathe d2"/></g>
+              <g transform="translate(108 205) rotate(80) scale(.85)"><use href="#mitoG" class="breathe d3"/></g>
+            </g>
+
+            <g class="org" data-org="luclap" tabindex="0" role="button" aria-label="Lục lạp">
+              <g transform="translate(205 90)"><use href="#chlG" class="drift"/></g>
+              <g transform="translate(365 90)"><use href="#chlG" class="drift d2"/></g>
+              <g transform="translate(108 330) rotate(90)"><use href="#chlG" class="drift d3"/></g>
+              <g transform="translate(215 470)"><use href="#chlG" class="drift d2"/></g>
+              <g transform="translate(385 472)"><use href="#chlG" class="drift"/></g>
+            </g>
+
+            <g class="org" data-org="ribosome" tabindex="0" role="button" aria-label="Ribosome tự do">
+              <g class="s-ribo"><circle cx="500" cy="112" r="4"/><circle cx="560" cy="108" r="4"/><circle cx="700" cy="108" r="4"/><circle cx="712" cy="205" r="4"/><circle cx="500" cy="250" r="4"/><circle cx="505" cy="385" r="4"/><circle cx="640" cy="425" r="4"/><circle cx="440" cy="62" r="4"/><circle cx="600" cy="262" r="4"/><circle cx="705" cy="320" r="4"/></g>
+              <g class="hitf"><circle cx="500" cy="112" r="12"/><circle cx="560" cy="108" r="12"/><circle cx="700" cy="108" r="12"/><circle cx="712" cy="205" r="12"/><circle cx="500" cy="250" r="12"/><circle cx="505" cy="385" r="12"/><circle cx="640" cy="425" r="12"/><circle cx="440" cy="62" r="12"/><circle cx="600" cy="262" r="12"/><circle cx="705" cy="320" r="12"/></g>
+            </g>
+
+            <circle class="ves" r="4.5"><animateMotion dur="6s" repeatCount="indefinite" path="M680 250 C700 300 660 330 640 340"/></circle>
+            <circle class="ves" r="4.5"><animateMotion dur="5s" repeatCount="indefinite" path="M640 330 C690 300 720 260 722 210"/></circle>
+
+            <g class="org" data-org="mang" tabindex="0" role="button" aria-label="Màng sinh chất">
+              <rect class="s-mem" x="62" y="52" width="676" height="456" rx="26"/>
+              <rect class="hit" stroke-width="16" x="62" y="52" width="676" height="456" rx="26"/>
+            </g>
+            <g class="org" data-org="thanhtb" tabindex="0" role="button" aria-label="Thành tế bào">
+              <rect class="s-wall" x="50" y="40" width="700" height="480" rx="34"/>
+              <rect class="hit" stroke-width="18" x="50" y="40" width="700" height="480" rx="34"/>
+            </g>
+
+            <g class="labels">
+              <text x="315" y="285" text-anchor="middle">Không bào</text>
+              <text x="580" y="232" text-anchor="middle">Nhân</text>
+              <text x="705" y="132" text-anchor="end">Lưới nội chất hạt</text>
+              <text x="600" y="383" text-anchor="middle">Bộ máy Golgi</text>
+              <text x="210" y="55" text-anchor="middle">Lục lạp</text>
+              <text x="545" y="270" text-anchor="middle">Ti thể</text>
+              <text x="620" y="508" text-anchor="middle" transform="translate(0 -16)">Lưới nội chất trơn</text>
+              <text x="400" y="30" text-anchor="middle">Thành tế bào</text>
+              <text x="96" y="496" text-anchor="start">Màng sinh chất</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="banner" id="banner" aria-live="polite">
+        <span class="grow" id="banner-text">Bấm vào bào quan bất kỳ trên hình.</span>
+        <button class="btn" id="btn-copy" type="button">Sao chép kết quả</button>
+      </div>
+    </section>
+
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+
+  <section class="compare" aria-label="So sánh">
+    <h2>So sánh tế bào động vật và thực vật</h2>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Đặc điểm</th><th>Tế bào động vật</th><th>Tế bào thực vật</th></tr></thead>
+        <tbody>
+          <tr><td>Thành tế bào</td><td>Không có</td><td>Có, thành phần chính là cellulose</td></tr>
+          <tr><td>Lục lạp</td><td>Không có</td><td>Có ở tế bào quang hợp</td></tr>
+          <tr><td>Không bào</td><td>Nhỏ, ít</td><td>Lớn, thường một không bào trung tâm ở tế bào trưởng thành</td></tr>
+          <tr><td>Lysosome</td><td>Có</td><td>Thường không có (không bào đảm nhiệm một phần chức năng này)</td></tr>
+          <tr><td>Ti thể</td><td>Có</td><td>Có</td></tr>
+          <tr><td>Hình dạng</td><td>Thường không cố định</td><td>Thường cố định nhờ thành tế bào</td></tr>
+          <tr><td>Nhân</td><td>Thường nằm gần giữa tế bào</td><td>Có thể bị đẩy sang bên khi không bào lớn</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Nội dung dựa trên kiến thức Sinh học 10; cần đối chiếu sách giáo khoa Chân trời sáng tạo trước khi dùng trong lớp.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  // ---- Dữ liệu bào quan. Sửa nội dung tại đây, không cần đụng vào phần hiển thị.
+  var ORG = {
+    nhan:{name:'Nhân tế bào',where:'both',size:7000,sizeText:'khoảng 5 đến 10 µm',
+      structure:['Màng nhân gồm hai lớp màng, có nhiều lỗ nhân','Chất nhiễm sắc gồm DNA liên kết với protein','Nhân con: nơi tạo rRNA và lắp ráp ribosome'],
+      func:'Chứa vật chất di truyền và điều khiển hoạt động sống của tế bào.',
+      q:{text:'Màng nhân có nhiều lỗ nhỏ. Các lỗ này để làm gì?',right:'Cho một số phân tử (như mRNA, protein) đi vào, đi ra nhân có chọn lọc',wrong:['Là nơi tổng hợp ATP','Là nơi tiêu hóa các chất thải'],
+        explain:'Lỗ nhân là đường trao đổi chất có chọn lọc giữa nhân và tế bào chất.'}},
+    ribosome:{name:'Ribosome',where:'both',size:25,sizeText:'khoảng 20 đến 30 nm',
+      structure:['Gồm rRNA và protein, có hai tiểu đơn vị','Không có màng bao','Có thể tự do trong tế bào chất hoặc bám trên lưới nội chất hạt'],
+      func:'Nơi tổng hợp protein.',
+      q:{text:'Ribosome không có màng bao và chỉ là những hạt rất nhỏ. Chúng làm việc gì?',right:'Tổng hợp protein',wrong:['Tổng hợp lipid','Phân giải glucose để tạo ATP'],
+        explain:'Ribosome đọc mRNA và nối các amino acid thành chuỗi polypeptide.'}},
+    rer:{name:'Lưới nội chất hạt',where:'both',size:null,sizeText:'phụ thuộc loại tế bào',
+      structure:['Hệ thống túi dẹt và ống, thông với màng nhân','Mặt ngoài có nhiều ribosome bám (nhìn như hạt)'],
+      func:'Tổng hợp protein tiết ra ngoài, protein màng và protein cho bào quan; gấp cuộn và vận chuyển protein đi tiếp.',
+      q:{text:'Mặt ngoài của nó đính rất nhiều ribosome. Điều đó gợi ý nó chuyên làm gì?',right:'Tổng hợp protein',wrong:['Tổng hợp lipid và khử độc','Quang hợp'],
+        explain:'Ribosome là nơi tổng hợp protein, nên lưới có nhiều ribosome bám sẽ tham gia tổng hợp protein.'}},
+    ser:{name:'Lưới nội chất trơn',where:'both',size:null,sizeText:'phụ thuộc loại tế bào',
+      structure:['Hệ thống ống nối thông nhau','Mặt ngoài không có ribosome bám'],
+      func:'Tổng hợp lipid, chuyển hóa đường và khử độc (rõ nhất ở tế bào gan).',
+      q:{text:'Lưới này không có ribosome bám. So với lưới nội chất hạt, chức năng nào hợp lý hơn?',right:'Tổng hợp lipid và khử độc',wrong:['Tổng hợp protein tiết ra ngoài','Chứa DNA của tế bào'],
+        explain:'Không có ribosome nên không chuyên tổng hợp protein; lưới trơn chuyên về lipid và khử độc.'}},
+    golgi:{name:'Bộ máy Golgi',where:'both',size:1000,sizeText:'túi dẹt rộng khoảng 1 µm',
+      structure:['Chồng túi màng dẹt xếp song song','Xung quanh có nhiều túi nhỏ tách ra'],
+      func:'Gia công, đóng gói và phân phối sản phẩm (protein, lipid) đến nơi cần dùng hoặc ra khỏi tế bào.',
+      q:{text:'Bộ máy Golgi nhận sản phẩm từ lưới nội chất rồi tách ra nhiều túi nhỏ. Vai trò hợp lý nhất?',right:'Gia công, đóng gói và phân phối sản phẩm',wrong:['Tạo năng lượng ATP','Chứa gen của tế bào'],
+        explain:'Golgi giống như trung tâm bưu điện: nhận hàng, sửa đổi, đóng gói rồi gửi đi.'}},
+    timthe:{name:'Ti thể',where:'both',size:2000,sizeText:'dài khoảng 1 đến 10 µm',
+      structure:['Hai lớp màng; màng trong gấp nếp thành mào','Chất nền bên trong chứa DNA vòng và ribosome riêng'],
+      func:'Thực hiện hô hấp tế bào, tạo phần lớn ATP cho tế bào.',
+      q:{text:'Màng trong của ti thể gấp nếp thành nhiều mào. Việc gấp nếp này làm tăng điều gì?',right:'Diện tích bề mặt để chứa các phức hợp tạo ATP',wrong:['Thể tích nhân tế bào','Tốc độ khuếch tán của nước qua màng ngoài'],
+        explain:'Mào làm tăng diện tích màng trong, nơi chứa nhiều enzyme của chuỗi chuyền electron và tạo ATP.'}},
+    luclap:{name:'Lục lạp',where:'plant',size:5000,sizeText:'khoảng 4 đến 6 µm',
+      structure:['Hai lớp màng','Bên trong có các chồng túi dẹt (grana) nằm trong chất nền (stroma)','Màng túi dẹt chứa diệp lục; có DNA vòng và ribosome riêng'],
+      func:'Thực hiện quang hợp: chuyển năng lượng ánh sáng thành hóa năng trong chất hữu cơ.',
+      q:{text:'Bên trong lục lạp có chứa diệp lục màu xanh. Chức năng chính của nó là gì?',right:'Quang hợp',wrong:['Hô hấp tế bào','Tổng hợp lipid và khử độc'],
+        explain:'Diệp lục hấp thụ ánh sáng, cung cấp năng lượng cho quá trình quang hợp.'}},
+    lysosome:{name:'Lysosome',where:'animal',size:500,sizeText:'khoảng 0,1 đến 1 µm',
+      structure:['Túi nhỏ, có một lớp màng bao','Bên trong chứa nhiều enzyme thủy phân'],
+      func:'Phân giải chất thải, bào quan hỏng và vi khuẩn bị tế bào bắt giữ.',
+      q:{text:'Túi này chứa rất nhiều enzyme thủy phân. Vai trò hợp lý nhất?',right:'Tiêu hóa, phân giải các chất trong tế bào',wrong:['Tổng hợp protein','Quang hợp'],
+        explain:'Enzyme thủy phân cắt các đại phân tử thành phân tử nhỏ, giúp dọn dẹp và tái sử dụng nguyên liệu.'}},
+    khongbao:{name:'Không bào',where:'plant',size:null,sizeText:'có thể chiếm phần lớn thể tích tế bào',
+      structure:['Túi lớn có một lớp màng bao','Bên trong chứa dịch bào: nước, ion, đường, sắc tố'],
+      func:'Dự trữ nước và chất; giữ áp suất thẩm thấu, tạo sức trương giúp tế bào cứng.',
+      q:{text:'Không bào chiếm phần lớn thể tích tế bào thực vật trưởng thành và chứa đầy dịch. Vai trò hợp lý nhất?',right:'Dự trữ chất và tạo sức trương cho tế bào',wrong:['Tạo ATP','Chứa gen của tế bào'],
+        explain:'Khi không bào trương nước, nó ép tế bào chất vào sát thành, giúp mô thực vật cứng chắc.'}},
+    khungxuong:{name:'Khung xương tế bào',where:'both',size:null,sizeText:'là mạng lưới sợi protein',
+      structure:['Mạng lưới các sợi protein (vi ống, vi sợi, sợi trung gian)','Chạy khắp tế bào chất'],
+      func:'Nâng đỡ, giữ hình dạng tế bào; neo giữ bào quan; tham gia vận chuyển, di chuyển và phân chia.',
+      q:{text:'Tế bào động vật không có thành tế bào. Nếu mất mạng lưới sợi protein này, điều gì dễ xảy ra?',right:'Tế bào mất hình dạng và bào quan khó giữ đúng vị trí',wrong:['Tế bào không còn màng sinh chất','Tế bào tự quang hợp được'],
+        explain:'Khung xương là giá đỡ bên trong, đặc biệt quan trọng với tế bào không có thành.'}},
+    mang:{name:'Màng sinh chất',where:'both',size:8,sizeText:'dày khoảng 7 đến 10 nm',
+      structure:['Lớp kép phospholipid, xen protein (mô hình khảm động)','Có thể có cholesterol (động vật) và glycoprotein'],
+      func:'Bao bọc tế bào; kiểm soát chất ra vào có chọn lọc; nhận và truyền tín hiệu.',
+      q:{text:'Màng được tạo từ lớp kép phospholipid xen protein. Tính chất nào của màng suy ra từ đó?',right:'Thấm chọn lọc: chỉ cho một số chất đi qua',wrong:['Cho mọi chất đi qua tự do','Không cho bất kỳ chất nào đi qua'],
+        explain:'Lớp kép lipid cản nhiều chất; protein xuyên màng tạo đường đi riêng cho từng chất.'}},
+    thanhtb:{name:'Thành tế bào',where:'plant',size:null,sizeText:'thay đổi theo loại tế bào',
+      structure:['Nằm ngoài màng sinh chất','Thành phần chính là cellulose'],
+      func:'Bảo vệ, nâng đỡ, quy định hình dạng tế bào và chống vỡ khi tế bào trương nước.',
+      q:{text:'Tế bào thực vật thường hút nước và trương lên nhưng không bị vỡ. Cấu trúc nào giúp điều đó?',right:'Thành tế bào cứng bao ngoài màng',wrong:['Lysosome','Ribosome'],
+        explain:'Thành cellulose chịu lực, ngăn tế bào căng phồng quá mức.'}}
+  };
+  var WHERE={both:'Cả tế bào động vật và thực vật',animal:'Chỉ có ở tế bào động vật',plant:'Chỉ có ở tế bào thực vật'};
+  var IDS = Object.keys(ORG);
+
+  var $ = function(s){return document.querySelector(s)};
+  var svg=$('#svg'), stage=$('#stage'), panel=$('#panel'), bannerText=$('#banner-text');
+  var cells={animal:$('#cell-animal'),plant:$('#cell-plant')};
+  var state={cell:'animal',sel:null,quiz:false,target:null,found:{},miss:0,res:{}};
+
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+  function visibleIds(){var out=[];cells[state.cell].querySelectorAll('[data-org]').forEach(function(g){var id=g.getAttribute('data-org');if(out.indexOf(id)<0)out.push(id)});return out}
+
+  // ---- Chuyển loại tế bào
+  function setCell(name){
+    state.cell=name;
+    cells.animal.classList.toggle('off',name!=='animal');
+    cells.plant.classList.toggle('off',name!=='plant');
+    $('#btn-animal').setAttribute('aria-pressed',name==='animal');
+    $('#btn-plant').setAttribute('aria-pressed',name==='plant');
+    // Dọn lớp chọn; chọn lại nếu bào quan còn có ở tế bào mới
+    var keep = state.sel && visibleIds().indexOf(state.sel)>=0;
+    if(!keep) state.sel=null;
+    if(state.quiz){startQuiz()} else {markSel(); if(state.sel){showOrg(state.sel)} else {showEmpty()}}
+  }
+  function markSel(){
+    svg.querySelectorAll('.org.sel').forEach(function(g){g.classList.remove('sel')});
+    if(state.sel) cells[state.cell].querySelectorAll('[data-org="'+state.sel+'"]').forEach(function(g){g.classList.add('sel')});
+  }
+
+  // ---- Bảng thông tin
+  function showEmpty(){
+    panel.innerHTML='<div class="empty"><p class="big">Chọn một bào quan</p><p>Hình bên cạnh đang chuyển động: túi màu vàng là túi vận chuyển đi từ lưới nội chất đến Golgi rồi ra màng tế bào.</p><p class="small">Gợi ý: dùng phím Tab để di chuyển giữa các bào quan và Enter để chọn.</p></div>';
+  }
+  function scaleHtml(o){
+    var L=function(nm){return Math.log10(nm)/5*100}; // thang log từ 1 nm đến 100 µm
+    var ticks=[[1,'1 nm'],[10,'10 nm'],[100,'100 nm'],[1000,'1 µm'],[10000,'10 µm'],[100000,'100 µm']];
+    var h='<div class="ruler" aria-hidden="true"><div class="axis"></div>';
+    ticks.forEach(function(t){var p=L(t[0]);h+='<div class="tick" style="left:'+p+'%"></div><div class="tl" style="left:'+Math.min(Math.max(p,4),96)+'%">'+t[1]+'</div>'});
+    var a=state.cell==='animal'?[10000,30000]:[10000,100000];
+    h+='<div class="band" style="left:'+L(a[0])+'%;width:'+(L(a[1])-L(a[0]))+'%"></div><div class="bl" style="right:0;">tế bào '+(state.cell==='animal'?'động vật':'thực vật')+'</div>';
+    if(o.size) h+='<div class="mark" style="left:'+L(o.size)+'%"></div>';
+    return h+'</div>';
+  }
+  function showOrg(id){
+    var o=ORG[id], r=state.res[id];
+    var opts=shuffle([o.q.right].concat(o.q.wrong));
+    var h='<h2>'+esc(o.name)+'</h2><span class="chip">'+WHERE[o.where]+'</span>';
+    h+='<h3>Quan sát cấu tạo</h3><ul>'+o.structure.map(function(s){return'<li>'+esc(s)+'</li>'}).join('')+'</ul>';
+    h+='<h3>Em đoán thử</h3><p style="margin:0">'+esc(o.q.text)+'</p>';
+    if(r && r.done){
+      h+='<div class="opts">'+[o.q.right].concat(o.q.wrong).map(function(t){return'<button class="opt'+(t===o.q.right?' right':'')+'" disabled>'+esc(t)+'</button>'}).join('')+'</div>';
+      h+=revealHtml(o,r);
+    } else {
+      h+='<div class="opts" id="opts">'+opts.map(function(t){return'<button class="opt" type="button" data-ans="'+esc(t)+'">'+esc(t)+'</button>'}).join('')+'</div>';
+      h+='<button class="skip" type="button" id="btn-skip">Xem luôn đáp án</button><div id="reveal"></div>';
+    }
+    panel.innerHTML=h;
+  }
+  function revealHtml(o,r){
+    var msg = r.status==='ok' ? 'Chính xác. ' : (r.status==='no' ? 'Chưa đúng. ' : '');
+    return '<div class="fb"><strong>'+msg+'</strong>'+esc(o.q.explain)+'</div>'+
+      '<h3>Chức năng</h3><p style="margin:0">'+esc(o.func)+'</p>'+
+      '<h3>Kích thước</h3><p style="margin:0">'+esc(o.name)+': '+esc(o.sizeText)+'.</p>'+scaleHtml(o)+
+      '<p class="small">Kích thước gần đúng, thang chia theo lũy thừa của 10. Chấm cam là bào quan này.</p>';
+  }
+  panel.addEventListener('click',function(e){
+    var id=state.sel; if(!id) return;
+    var o=ORG[id];
+    var b=e.target.closest('.opt[data-ans]');
+    if(b){
+      var ok=b.getAttribute('data-ans')===o.q.right;
+      state.res[id]={done:true,status:ok?'ok':'no'};
+      panel.querySelectorAll('.opt').forEach(function(x){x.disabled=true;if(x.getAttribute('data-ans')===o.q.right)x.classList.add('right')});
+      if(!ok) b.classList.add('wrong');
+      $('#reveal').innerHTML=revealHtml(o,state.res[id]);
+      var s=panel.querySelector('#btn-skip'); if(s)s.remove();
+      updateBanner(); return;
+    }
+    if(e.target.id==='btn-skip'){
+      state.res[id]={done:true,status:'skip'};
+      showOrg(id); updateBanner();
+    }
+  });
+
+  // ---- Bấm vào hình
+  function orgFrom(el){var g=el.closest&&el.closest('[data-org]');return g?g.getAttribute('data-org'):null}
+  function flash(id,cls){cells[state.cell].querySelectorAll('[data-org="'+id+'"]').forEach(function(g){g.classList.remove('ok','no');void g.getBoundingClientRect();g.classList.add(cls);setTimeout(function(){g.classList.remove(cls)},800)})}
+  function pick(id){
+    if(!id) return;
+    if(state.quiz){quizAnswer(id);return}
+    state.sel=id; markSel(); showOrg(id); updateBanner();
+  }
+  svg.addEventListener('click',function(e){pick(orgFrom(e.target))});
+  svg.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){var id=orgFrom(e.target);if(id){e.preventDefault();pick(id)}}});
+
+  // ---- Chế độ thử thách
+  function startQuiz(){
+    state.quiz=true;state.found={};state.miss=0;state.sel=null;markSel();
+    $('#btn-quiz').setAttribute('aria-pressed','true');$('#btn-quiz').textContent='Thoát thử thách';
+    stage.classList.add('nolabels');$('#chk-labels').disabled=true;
+    panel.innerHTML='<div class="empty"><p class="big">Đang thử thách</p><p>Nhãn đã ẩn. Hãy bấm đúng bào quan được nêu ở phía dưới hình.</p></div>';
+    nextTarget();
+  }
+  function stopQuiz(){
+    state.quiz=false;$('#btn-quiz').setAttribute('aria-pressed','false');$('#btn-quiz').textContent='Thử thách';
+    $('#chk-labels').disabled=false;stage.classList.toggle('nolabels',!$('#chk-labels').checked);
+    showEmpty();updateBanner();
+  }
+  function nextTarget(){
+    var left=visibleIds().filter(function(id){return !state.found[id]});
+    if(!left.length){state.target=null;bannerText.innerHTML='<strong>Hoàn thành.</strong> Bạn tìm đúng '+visibleIds().length+' bào quan, bấm nhầm '+state.miss+' lần.';return}
+    state.target=left[Math.floor(Math.random()*left.length)];
+    bannerText.innerHTML='Bấm vào: <strong>'+esc(ORG[state.target].name)+'</strong> ('+Object.keys(state.found).length+'/'+visibleIds().length+')';
+  }
+  function quizAnswer(id){
+    if(!state.target) return;
+    if(id===state.target){state.found[id]=true;flash(id,'ok');nextTarget()}
+    else{state.miss++;flash(id,'no');bannerText.innerHTML='Đó là <strong>'+esc(ORG[id].name)+'</strong>. Hãy tìm: <strong>'+esc(ORG[state.target].name)+'</strong>'}
+  }
+
+  // ---- Thanh trạng thái và xuất kết quả
+  function updateBanner(){
+    if(state.quiz) return;
+    var done=Object.keys(state.res).length, ok=Object.keys(state.res).filter(function(k){return state.res[k].status==='ok'}).length;
+    bannerText.innerHTML = done? 'Đã thử <strong>'+done+'/'+IDS.length+'</strong> bào quan, đoán đúng <strong>'+ok+'</strong>.' : 'Bấm vào bào quan bất kỳ trên hình.';
+  }
+  $('#btn-copy').addEventListener('click',function(){
+    var lines=['Kết quả khám phá tế bào'];
+    IDS.forEach(function(id){var r=state.res[id];lines.push((r?(r.status==='ok'?'[đúng] ':r.status==='no'?'[sai] ':'[bỏ qua] '):'[chưa thử] ')+ORG[id].name)});
+    var txt=lines.join('\n'), btn=$('#btn-copy');
+    function done(m){var old=btn.textContent;btn.textContent=m;setTimeout(function(){btn.textContent='Sao chép kết quả'},1600)}
+    function fallback(){var t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done('Đã sao chép')}catch(_){done('Không sao chép được')}t.remove()}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){done('Đã sao chép')},fallback)}else fallback();
+  });
+
+  // ---- Điều khiển
+  $('#btn-animal').addEventListener('click',function(){setCell('animal')});
+  $('#btn-plant').addEventListener('click',function(){setCell('plant')});
+  $('#chk-labels').addEventListener('change',function(e){stage.classList.toggle('nolabels',!e.target.checked)});
+  $('#btn-quiz').addEventListener('click',function(){state.quiz?stopQuiz():startQuiz()});
+
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches&&svg.pauseAnimations){svg.pauseAnimations()}
+  showEmpty();updateBanner();
+})();
+</script>
+
+</body></html>
